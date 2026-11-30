@@ -3,6 +3,10 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 *.png
+videos/
+*.mp4
+*.pdf
+*.zip
 .DS_Store
 
 # Ignored for now
