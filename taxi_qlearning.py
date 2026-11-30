@@ -197,3 +197,18 @@ if __name__ == "__main__":
     plt.tight_layout()
     plt.savefig("plot_discount_factor_comparison.png", dpi=150)
     plt.close()
+
+    strat_means = [strategy_results[s][2] for s in strategies]
+    strat_stds = [strategy_results[s][3] for s in strategies]
+
+    plt.figure(figsize=(7.5, 4.2))
+    x_pos = np.arange(len(strategies))
+    plt.bar(x_pos, strat_means, yerr=strat_stds, capsize=6, color="#e67e22", alpha=0.85)
+    plt.xticks(x_pos, [strategy_labels[s] for s in strategies])
+    plt.xlabel("Exploration Strategy")
+    plt.ylabel("Evaluation Mean Reward (+/- 1 Std)")
+    plt.title("Exploration Strategy Evaluation Reward and Deviation")
+    plt.grid(True, axis="y", alpha=0.3)
+    plt.tight_layout()
+    plt.savefig("plot_strategy_eval_bars.png", dpi=150)
+    plt.close()
