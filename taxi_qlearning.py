@@ -172,3 +172,28 @@ if __name__ == "__main__":
     plt.tight_layout()
     plt.savefig("plot_learning_rate_comparison.png", dpi=150)
     plt.close()
+
+    gammas = [0.5, 0.8, 0.9, 0.99]
+    gamma_means, gamma_stds = [], []
+    gamma_qtables = {}
+
+    print("\n=== Discount Factor Comparison (strategy=decay_eps, alpha=0.1) ===")
+    for g in gammas:
+        q_tab, _ = train_q_learning(alpha=0.1, gamma=g, strategy="decay_eps")
+        mean_r, std_r, succ = evaluate_policy(q_tab)
+        gamma_means.append(mean_r)
+        gamma_stds.append(std_r)
+        gamma_qtables[g] = q_tab
+        print(f"  gamma={g:<4} | Mean: {mean_r:+6.2f} | Std: {std_r:5.2f} | Success: {succ:6.1%}")
+
+    plt.figure(figsize=(7.5, 4.2))
+    x_pos = np.arange(len(gammas))
+    plt.bar(x_pos, gamma_means, yerr=gamma_stds, capsize=6, color="#2ecc71", alpha=0.85)
+    plt.xticks(x_pos, [str(g) for g in gammas])
+    plt.xlabel("Discount Factor (gamma)")
+    plt.ylabel("Evaluation Mean Reward (+/- 1 Std)")
+    plt.title("Effect of Discount Factor on Mean Reward and Deviation")
+    plt.grid(True, axis="y", alpha=0.3)
+    plt.tight_layout()
+    plt.savefig("plot_discount_factor_comparison.png", dpi=150)
+    plt.close()
