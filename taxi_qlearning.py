@@ -108,7 +108,42 @@ def evaluate_policy(q_table, num_episodes=EVAL_EPISODES, seed=SEED + 10000):
     return float(np.mean(rewards)), float(np.std(rewards)), successes / num_episodes
 
 
+def rolling_stats(values, window=100):
+    """Compute rolling mean and standard deviation over a sliding window."""
+    means = np.convolve(values, np.ones(window) / window, mode="valid")
+    stds = np.array([np.std(values[i : i + window]) for i in range(len(values) - window + 1)])
+    return means, stds
+
+
 if __name__ == "__main__":
-    q_base, hist_base = train_q_learning(alpha=0.1, gamma=0.99, strategy="decay_eps")
-    mean_r, std_r, succ = evaluate_policy(q_base)
-    print(f"Baseline (decay_eps, alpha=0.1, gamma=0.99): mean={mean_r:.2f}, std={std_r:.2f}, success={succ:.1%}")
+    strategies = ["decay_eps", "fixed_eps", "softmax"]
+    strategy_labels = {
+        "decay_eps": "Decaying Epsilon-Greedy",
+        "fixed_eps": "Fixed Epsilon-Greedy (0.1)",
+        "softmax": "Boltzmann Softmax",
+    }
+
+    print("\n=== Exploration Strategy Comparison (alpha=0.1, gamma=0.99) ===")
+    strategy_results = {}
+    plt.figure(figsize=(9, 4.5))
+
+    for strat in strategies:
+        q_tab, hist = train_q_learning(alpha=0.1, gamma=0.99, strategy=strat)
+        mean_r, std_r, succ = evaluate_policy(q_tab)
+        strategy_results[strat] = (q_tab, hist, mean_r, std_r, succ)
+        print(f"  {strategy_labels[strat]:<28} | Mean: {mean_r:+6.2f} | Std: {std_r:5.2f} | Success: {succ:6.1%}")
+
+        rm, rs = rolling_stats(hist, window=100)
+        x = np.arange(len(rm)) + 100
+        plt.plot(x, rm, label=strategy_labels[strat], linewidth=1.6)
+        plt.fill_between(x, rm - rs, rm + rs, alpha=0.15)
+
+    plt.xlabel("Training Episode")
+    plt.ylabel("Rolling Mean Reward (window=100)")
+    plt.title("Taxi-v4: Exploration Strategy Comparison (Mean +/- 1 Std)")
+    plt.ylim(-100, 20)
+    plt.legend()
+    plt.grid(True, alpha=0.3)
+    plt.tight_layout()
+    plt.savefig("plot_exploration_comparison.png", dpi=150)
+    plt.close()
