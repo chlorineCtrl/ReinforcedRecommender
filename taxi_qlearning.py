@@ -31,3 +31,84 @@ def select_action(q_table, state, strategy, param, rng, n_actions=6):
         return int(rng.choice(n_actions, p=probs))
 
     raise ValueError(f"Unknown exploration strategy: {strategy}")
+
+
+def train_q_learning(
+    alpha=0.1,
+    gamma=0.99,
+    strategy="decay_eps",
+    num_episodes=NUM_EPISODES,
+    seed=SEED,
+):
+    """Train a tabular Q-learning agent on Taxi-v4 and return Q-table and training history."""
+    rng = np.random.default_rng(seed)
+    env = gym.make(ENV_ID)
+    n_states = env.observation_space.n
+    n_actions = env.action_space.n
+    q_table = np.zeros((n_states, n_actions))
+
+    episode_rewards = np.zeros(num_episodes)
+
+    for ep in range(num_episodes):
+        state, _ = env.reset(seed=seed + ep)
+        total_reward = 0.0
+
+        if strategy == "decay_eps":
+            param = max(0.01, 1.0 * (0.998 ** ep))
+        elif strategy == "fixed_eps":
+            param = 0.1
+        elif strategy == "softmax":
+            param = max(0.05, 5.0 * (0.998 ** ep))
+        else:
+            raise ValueError(f"Unknown strategy: {strategy}")
+
+        for _ in range(MAX_STEPS):
+            action = select_action(q_table, state, strategy, param, rng, n_actions)
+            next_state, reward, terminated, truncated, _ = env.step(action)
+
+            best_next = 0.0 if terminated else np.max(q_table[next_state])
+            td_target = reward + gamma * best_next
+            q_table[state, action] += alpha * (td_target - q_table[state, action])
+
+            state = next_state
+            total_reward += reward
+            if terminated or truncated:
+                break
+
+        episode_rewards[ep] = total_reward
+
+    env.close()
+    return q_table, episode_rewards
+
+
+def evaluate_policy(q_table, num_episodes=EVAL_EPISODES, seed=SEED + 10000):
+    """Evaluate a learned Q-table greedily and return mean, std, and success rate."""
+    env = gym.make(ENV_ID)
+    rewards = np.zeros(num_episodes)
+    successes = 0
+
+    for ep in range(num_episodes):
+        state, _ = env.reset(seed=seed + ep)
+        total_reward = 0.0
+
+        for _ in range(MAX_STEPS):
+            action = int(np.argmax(q_table[state]))
+            next_state, reward, terminated, truncated, _ = env.step(action)
+            state = next_state
+            total_reward += reward
+            if terminated:
+                successes += 1
+                break
+            if truncated:
+                break
+
+        rewards[ep] = total_reward
+
+    env.close()
+    return float(np.mean(rewards)), float(np.std(rewards)), successes / num_episodes
+
+
+if __name__ == "__main__":
+    q_base, hist_base = train_q_learning(alpha=0.1, gamma=0.99, strategy="decay_eps")
+    mean_r, std_r, succ = evaluate_policy(q_base)
+    print(f"Baseline (decay_eps, alpha=0.1, gamma=0.99): mean={mean_r:.2f}, std={std_r:.2f}, success={succ:.1%}")
