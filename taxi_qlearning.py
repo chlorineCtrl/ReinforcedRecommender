@@ -147,3 +147,28 @@ if __name__ == "__main__":
     plt.tight_layout()
     plt.savefig("plot_exploration_comparison.png", dpi=150)
     plt.close()
+
+    alphas = [0.05, 0.1, 0.3, 0.7]
+    alpha_means, alpha_stds = [], []
+    alpha_qtables = {}
+
+    print("\n=== Learning Rate Comparison (strategy=decay_eps, gamma=0.99) ===")
+    for a in alphas:
+        q_tab, _ = train_q_learning(alpha=a, gamma=0.99, strategy="decay_eps")
+        mean_r, std_r, succ = evaluate_policy(q_tab)
+        alpha_means.append(mean_r)
+        alpha_stds.append(std_r)
+        alpha_qtables[a] = q_tab
+        print(f"  alpha={a:<4} | Mean: {mean_r:+6.2f} | Std: {std_r:5.2f} | Success: {succ:6.1%}")
+
+    plt.figure(figsize=(7.5, 4.2))
+    x_pos = np.arange(len(alphas))
+    plt.bar(x_pos, alpha_means, yerr=alpha_stds, capsize=6, color="#3498db", alpha=0.85)
+    plt.xticks(x_pos, [str(a) for a in alphas])
+    plt.xlabel("Learning Rate (alpha)")
+    plt.ylabel("Evaluation Mean Reward (+/- 1 Std)")
+    plt.title("Effect of Learning Rate on Mean Reward and Deviation")
+    plt.grid(True, axis="y", alpha=0.3)
+    plt.tight_layout()
+    plt.savefig("plot_learning_rate_comparison.png", dpi=150)
+    plt.close()
