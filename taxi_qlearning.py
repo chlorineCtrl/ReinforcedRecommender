@@ -115,6 +115,30 @@ def rolling_stats(values, window=100):
     return means, stds
 
 
+def record_agent_video(q_table, folder_name, num_episodes=2, seed=SEED + 5000):
+    """Record greedy episode videos for a trained Q-table using Gymnasium RecordVideo."""
+    video_dir = os.path.join("videos", folder_name)
+    os.makedirs(video_dir, exist_ok=True)
+
+    env = gym.make(ENV_ID, render_mode="rgb_array")
+    env = RecordVideo(
+        env,
+        video_folder=video_dir,
+        name_prefix=folder_name,
+        episode_trigger=lambda ep: True,
+    )
+
+    for ep in range(num_episodes):
+        state, _ = env.reset(seed=seed + ep)
+        for _ in range(MAX_STEPS):
+            action = int(np.argmax(q_table[state]))
+            state, _, terminated, truncated, _ = env.step(action)
+            if terminated or truncated:
+                break
+
+    env.close()
+
+
 if __name__ == "__main__":
     strategies = ["decay_eps", "fixed_eps", "softmax"]
     strategy_labels = {
@@ -212,3 +236,13 @@ if __name__ == "__main__":
     plt.tight_layout()
     plt.savefig("plot_strategy_eval_bars.png", dpi=150)
     plt.close()
+
+    print("\nRecording videos to ./videos/ ...")
+    record_agent_video(strategy_results["decay_eps"][0], "strategy_decay_eps")
+    record_agent_video(strategy_results["fixed_eps"][0], "strategy_fixed_eps")
+    record_agent_video(strategy_results["softmax"][0], "strategy_softmax")
+    record_agent_video(alpha_qtables[0.05], "alpha_0.05")
+    record_agent_video(alpha_qtables[0.7], "alpha_0.7")
+    record_agent_video(gamma_qtables[0.5], "gamma_0.5")
+    record_agent_video(gamma_qtables[0.99], "gamma_0.99")
+    print("Videos saved successfully.")
